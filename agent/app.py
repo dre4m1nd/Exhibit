@@ -233,15 +233,15 @@ def _remember_review(repo: str | Path, task: str) -> None:
 
 
 
-async def run(task: str, params: dict, emitter: Emitter) -> None:
-    """Run one Exhibit task end to end."""
+async def run(task: str, params: dict, emitter: Emitter) -> bool:
+    """Run one Exhibit task end to end; True when a report was written."""
     repo_path = Path(params.get("repo_path") or ".").resolve()
     if not repo_path.exists():
         emitter.error(f"目标路径不存在：{repo_path}")
-        return
+        return False
     if not repo_path.is_dir():
         emitter.error(f"目标路径不是目录：{repo_path}")
-        return
+        return False
     # Confine the filesystem tools to the repository under review.
     os.environ["EXHIBIT_REPO_ROOT"] = str(repo_path)
 
@@ -256,8 +256,9 @@ async def run(task: str, params: dict, emitter: Emitter) -> None:
     if not explore_model:
         agent = build_agent(task, config, model_name=model)
         report = await _stream_agent(agent, task, params, emitter, preface=preface)
-        _remember_review(repo_path, task)
-        return
+        if report:
+            _remember_review(repo_path, task)
+        return bool(report)
 
     # Two phases: a cheap model pays for the exploration context, the main
     # model only sees a capped digest, so the expensive context stays small.
@@ -270,7 +271,8 @@ async def run(task: str, params: dict, emitter: Emitter) -> None:
     )
     digest = await _stream_agent(reader, task, params, emitter, emit_report=False)
     digest = digest[:EVIDENCE_CHARS]
-    emitter.status("writing", f"写报告：{config.model}")
+    writer_model = model or config.model
+    emitter.status("writing", f"写报告：{writer_model}")
     writer = build_agent(task, config, model_name=model, tools=False)
     report = await _stream_agent(
         writer,
@@ -283,7 +285,9 @@ async def run(task: str, params: dict, emitter: Emitter) -> None:
             f"{digest or '（取证阶段没有产出内容）'}\n\n"
         ),
     )
-    _remember_review(repo_path, task)
+    if report:
+        _remember_review(repo_path, task)
+    return bool(report)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -292,7 +296,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--task",
         choices=TASKS,
-        help="Run the task directly instead of reading an init line.",
+        help="Run the task directly instead of starting chat mode.",
     )
     parser.add_argument(
         "--repo-path",
@@ -318,7 +322,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entrypoint."""
+    """CLI entrypoint; 0 on success, 1 when a task produced no report."""
     # A redirected pipe defaults to the locale codec (GBK on Windows), so a
     # report containing any character outside it aborts mid-stream and loses
     # the whole reply. The protocol is UTF-8 JSON lines.
@@ -338,12 +342,13 @@ def main(argv: list[str] | None = None) -> int:
         else:
             _chat_loop(Path(args.repo_path).resolve(), emitter)
             return 0
-        asyncio.run(run(task, params, emitter))
+        ok = asyncio.run(run(task, params, emitter))
+        return 0 if ok else 1
     except Exception as exc:  # noqa: BLE001 - surface every failure to the TUI
         emitter.error(f"{type(exc).__name__}: {exc}")
+        return 1
     finally:
         emitter.done()
-    return 0
 
 
 def _emit_pending_permission(

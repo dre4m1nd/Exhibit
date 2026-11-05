@@ -24,6 +24,7 @@ from agentscope.message._block import ToolResultState
 from agentscope.permission import PermissionBehavior
 
 from agent import app as app_module
+from agent import review_cache
 from agent.agents import build_chat_agent
 from agent.config import Config
 from agent.credentials import SavedCredential
@@ -603,3 +604,90 @@ def test_single_phase_run_is_unchanged_without_the_env_var(
     )
 
     assert len(built) == 2  # one build + one stream, no evidence pass
+
+
+def test_empty_report_does_not_refresh_the_review_snapshot(
+    monkeypatch: pytest.MonkeyPatch,
+    config: Config,
+    tmp_path,
+    restore_repo_root,
+) -> None:
+    """A run without a report must not mark its files as already reviewed."""
+    monkeypatch.delenv("EXHIBIT_EXPLORE_MODEL", raising=False)
+    monkeypatch.setenv("EXHIBIT_CONFIG_DIR", str(tmp_path / "config"))
+    monkeypatch.setattr(app_module, "load_config", lambda: config)
+    monkeypatch.setattr(app_module, "build_agent", lambda *_args, **_kw: object())
+
+    async def empty_stream(*_args, **_kwargs):
+        return ""
+
+    monkeypatch.setattr(app_module, "_stream_agent", empty_stream)
+
+    ok = asyncio.run(
+        app_module.run(
+            "arch_overview", {"repo_path": str(tmp_path)}, Emitter(io.StringIO())
+        )
+    )
+
+    assert ok is False
+    assert review_cache.load(tmp_path, "arch_overview") is None
+
+
+def test_written_report_refreshes_the_review_snapshot(
+    monkeypatch: pytest.MonkeyPatch,
+    config: Config,
+    tmp_path,
+    restore_repo_root,
+) -> None:
+    monkeypatch.delenv("EXHIBIT_EXPLORE_MODEL", raising=False)
+    monkeypatch.setenv("EXHIBIT_CONFIG_DIR", str(tmp_path / "config"))
+    monkeypatch.setattr(app_module, "load_config", lambda: config)
+    monkeypatch.setattr(app_module, "build_agent", lambda *_args, **_kw: object())
+
+    async def report_stream(*_args, **_kwargs):
+        return "报告"
+
+    monkeypatch.setattr(app_module, "_stream_agent", report_stream)
+
+    ok = asyncio.run(
+        app_module.run(
+            "arch_overview", {"repo_path": str(tmp_path)}, Emitter(io.StringIO())
+        )
+    )
+
+    assert ok is True
+    assert review_cache.load(tmp_path, "arch_overview") is not None
+
+
+def test_two_phase_status_names_the_model_that_writes_the_report(
+    monkeypatch: pytest.MonkeyPatch,
+    config: Config,
+    tmp_path,
+    restore_repo_root,
+) -> None:
+    """A --model override must show up in the status line, not config.model."""
+    monkeypatch.setenv("EXHIBIT_EXPLORE_MODEL", "auto/free")
+    monkeypatch.setenv("EXHIBIT_CONFIG_DIR", str(tmp_path / "config"))
+    monkeypatch.setattr(app_module, "load_config", lambda: config)
+    monkeypatch.setattr(app_module, "build_agent", lambda *_args, **_kw: object())
+
+    async def report_stream(*_args, **_kwargs):
+        return "报告"
+
+    monkeypatch.setattr(app_module, "_stream_agent", report_stream)
+    stream = io.StringIO()
+
+    asyncio.run(
+        app_module.run(
+            "arch_overview",
+            {"repo_path": str(tmp_path), "model": "override-model"},
+            Emitter(stream),
+        )
+    )
+
+    statuses = [
+        json.loads(line)["detail"]
+        for line in stream.getvalue().splitlines()
+        if json.loads(line)["type"] == "status"
+    ]
+    assert "写报告：override-model" in statuses

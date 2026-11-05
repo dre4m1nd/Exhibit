@@ -9,7 +9,6 @@ import json
 import pytest
 
 from agent.protocol import (
-    MSG_INIT,
     Emitter,
     ProtocolError,
     TASKS,
@@ -72,10 +71,6 @@ def test_emitter_writes_one_json_object_per_line() -> None:
     assert json.loads(lines[4])["session_id"] == "fork-01"
     assert json.loads(lines[5])["type"] == "session"
     assert json.loads(lines[6])["type"] == "done"
-
-
-def test_init_constant() -> None:
-    assert MSG_INIT == "init"
 
 
 def test_reset_event_is_emitted() -> None:

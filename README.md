@@ -78,6 +78,9 @@ exhibit -Repo src    # 只审 src 子树
 .\.venv\Scripts\python.exe -m agent.app --task arch_overview --repo-path D:\oss\click
 ```
 
+退出码 0 表示本次任务写出了报告；目标路径无效或模型没有产出报告时返回 1，可直接
+用作 CI 门禁。
+
 首次运行做全量审查；同一仓库同一任务再跑会先收到「自上次以来变更的文件」清单，
 据此优先复核（见「复审与成本」）。审查全程只读，跑完被审仓库的 `git status` 不变。
 

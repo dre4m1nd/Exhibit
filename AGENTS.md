@@ -10,8 +10,12 @@ renders the TUI, and both talk over stdio JSON lines.
 - `agent/prompts/` — editable Markdown system prompts, shared report rules, and the
   user-prompt template; set `EXHIBIT_PROMPT_DIR` to use another complete prompt set
 - `tui/src/` — `main.tsx`, `bridge.ts` (subprocess + protocol), `theme.ts`, `components/`
-- `examples/fixture-repo/` — sample repo for tests and smoke runs
-- `tests/` — pytest suites; `任务规划书.md` — Chinese planning doc
+- `examples/fixture-repo/` — sample source tree for tests and smoke runs
+- `examples/fixture-repo-git-backup/` — the fixture's `.git` snapshot; copy a fixture
+  and this directory (as `.git`) into a scratch path to get a repo with an
+  uncommitted change for `/diff` testing. Never copy it into the tracked fixture,
+  and nothing at runtime reads it.
+- `tests/` — pytest suites
 
 ## Build, Test, and Development Commands
 

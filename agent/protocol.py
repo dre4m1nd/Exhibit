@@ -13,7 +13,6 @@ import sys
 from typing import Any
 
 # TUI -> agent
-MSG_INIT = "init"
 MSG_CHAT = "chat"
 MSG_COMMAND = "command"
 MSG_PERMISSION_RESPONSE = "permission_response"
