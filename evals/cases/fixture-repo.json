@@ -1,0 +1,68 @@
+{
+  "name": "fixture-repo",
+  "repo": "examples/fixture-repo",
+  "task": "review_repo",
+  "notes": "Seeded smells declared in the fixture README, plus the concrete defects in the sample source.",
+  "defects": [
+    {
+      "path": "src/app.py",
+      "line": 6,
+      "severity": "中",
+      "why": "core/report 作为顶层模块导入，依赖运行时 cwd 在 src 下，包结构不成立"
+    },
+    {
+      "path": "src/app.py",
+      "line": 7,
+      "severity": "中",
+      "why": "adapters 直接依赖 core 的数据模型，适配层与领域层反向耦合"
+    },
+    {
+      "path": "src/app.py",
+      "line": 13,
+      "severity": "中",
+      "why": "__import__(\"pathlib\") 动态导入替代顶层 import，可读性与静态检查都会退化"
+    },
+    {
+      "path": "src/app.py",
+      "line": 16,
+      "severity": "中",
+      "why": "read_text 失败时返回空串，与真正的空文件混为一谈，失败被静默吞掉"
+    },
+    {
+      "path": "src/adapters/reader.py",
+      "line": 17,
+      "severity": "中",
+      "why": "用绝对路径段判断忽略目录，祖先目录命中 SKIP_DIRS 时整棵树被跳过"
+    },
+    {
+      "path": "src/adapters/reader.py",
+      "line": 22,
+      "severity": "中",
+      "why": "iterdir 无 OSError 处理，也无符号链接/循环保护"
+    },
+    {
+      "path": "src/adapters/reader.py",
+      "line": 29,
+      "severity": "中",
+      "why": "[:limit] 静默截断，调用方无法判断内容是否完整"
+    },
+    {
+      "path": "src/core/report.py",
+      "line": 25,
+      "severity": "低",
+      "why": "add() 接受任意 severity 字符串，没有枚举或校验"
+    },
+    {
+      "path": "src/core/report.py",
+      "line": 33,
+      "severity": "低",
+      "why": "行长度超过 88 列的项目约定"
+    },
+    {
+      "path": "src/core/report.py",
+      "line": 36,
+      "severity": "低",
+      "why": "源码里留下 TODO 注释，且被当作未提交改动的测试数据"
+    }
+  ]
+}

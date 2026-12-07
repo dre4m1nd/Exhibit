@@ -1,4 +1,5 @@
-# -*- coding: utf-8 -*-
-"""The Exhibit agent package."""
+"""Exhibit: a read-only repository review agent."""
 
-__all__ = ["agents", "app", "config", "prompt_loader", "protocol"]
+__version__ = "0.2.0"
+
+__all__ = ["__version__"]

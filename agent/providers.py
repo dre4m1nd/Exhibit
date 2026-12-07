@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Supported model providers and their OpenAI-compatible endpoints."""
 
 from __future__ import annotations
@@ -10,7 +9,7 @@ from urllib.parse import urlparse
 
 @dataclass(frozen=True)
 class Provider:
-    """A remote model provider exposed by ``/login``."""
+    """A model provider Exhibit can be configured against."""
 
     key: str
     label: str

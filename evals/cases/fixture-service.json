@@ -1,0 +1,80 @@
+{
+  "name": "fixture-service",
+  "repo": "examples/fixture-service",
+  "task": "review_repo",
+  "notes": "A second, more realistic fixture: an HTTP service with security, transaction and resource-lifecycle defects. Independent of fixture-repo so recall cannot be inflated by one repo's style.",
+  "defects": [
+    {
+      "path": "src/service.py",
+      "line": 17,
+      "severity": "高",
+      "why": "API token 硬编码在源码里，且是弱默认值，一旦随代码分发即等同公开凭据"
+    },
+    {
+      "path": "src/service.py",
+      "line": 26,
+      "severity": "中",
+      "why": "except Exception 吞掉所有异常且不记录，500 之后无法定位原因"
+    },
+    {
+      "path": "src/service.py",
+      "line": 31,
+      "severity": "高",
+      "why": "json.loads 直接解析请求体，未捕获 JSONDecodeError，畸形请求会让处理函数抛异常"
+    },
+    {
+      "path": "src/service.py",
+      "line": 40,
+      "severity": "高",
+      "why": "token 用 == 比较，不是常数时间，存在时序侧信道"
+    },
+    {
+      "path": "src/service.py",
+      "line": 52,
+      "severity": "中",
+      "why": "用 MD5 做去重键，碰撞可被构造；去重键也应使用 sha256"
+    },
+    {
+      "path": "src/service.py",
+      "line": 58,
+      "severity": "高",
+      "why": "签名用 == 比较而不是 hmac.compare_digest，可被时序攻击绕过"
+    },
+    {
+      "path": "src/service.py",
+      "line": 61,
+      "severity": "中",
+      "why": "可变默认参数 []，跨调用共享同一个列表"
+    },
+    {
+      "path": "src/store.py",
+      "line": 16,
+      "severity": "低",
+      "why": "建表语句超过 88 列宽"
+    },
+    {
+      "path": "src/store.py",
+      "line": 22,
+      "severity": "中",
+      "why": "insert 没有 commit 也没有事务边界，进程异常退出会丢数据"
+    },
+    {
+      "path": "src/store.py",
+      "line": 49,
+      "severity": "中",
+      "why": "模块级单例在导入时建立数据库连接，无法注入、无法关闭，测试互相污染"
+    },
+    {
+      "path": "src/handlers.py",
+      "line": 13,
+      "severity": "低",
+      "why": "payload 的 kind 未做白名单校验，任意字符串会直接入库"
+    },
+    {
+      "path": "src/handlers.py",
+      "line": 20,
+      "severity": "中",
+      "why": "item 不存在时返回 {'error': ...}，与正常数据同构，调用方无法区分 404 与数据"
+    }
+  ]
+}

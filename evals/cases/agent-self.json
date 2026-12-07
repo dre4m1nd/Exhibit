@@ -1,0 +1,56 @@
+{
+  "name": "agent-self",
+  "repo": "agent",
+  "task": "review_repo",
+  "notes": "Self-review of Exhibit's own agent package. Every label points at a real weakness in the current code; refresh them when one is fixed.",
+  "defects": [
+    {
+      "path": "review.py",
+      "line": 207,
+      "severity": "中",
+      "why": "增量快照用 mtime+size 判断变化，同尺寸且落在同一时间粒度的修改检测不到"
+    },
+    {
+      "path": "review.py",
+      "line": 226,
+      "severity": "低",
+      "why": "变更比例用 len(previous) 作分母，删除文件后分母偏大，应改用 max(len(previous), len(current))"
+    },
+    {
+      "path": "review.py",
+      "line": 181,
+      "severity": "低",
+      "why": "校验 findings 时把整个文件读进内存只为数行数，大文件代价高；可用二进制统计换行符"
+    },
+    {
+      "path": "sandbox.py",
+      "line": 181,
+      "severity": "中",
+      "why": "walk 无符号链接循环保护，指向祖先目录的链接会让遍历反复展开"
+    },
+    {
+      "path": "tools/fs.py",
+      "line": 131,
+      "severity": "低",
+      "why": "read_file 用 enumerate 从头逐行跳过 offset，offset 很大时白读整个前缀"
+    },
+    {
+      "path": "serve.py",
+      "line": 88,
+      "severity": "低",
+      "why": "每次审查都 asyncio.run 新建事件循环，无法复用连接池，也无法在审查中取消"
+    },
+    {
+      "path": "cli.py",
+      "line": 87,
+      "severity": "低",
+      "why": "findings JSON 直接 write_text 落盘，写到一半中断会留下截断文件（应 tmp + replace）"
+    },
+    {
+      "path": "config.py",
+      "line": 80,
+      "severity": "低",
+      "why": "int() 直接解析环境变量，非法数字抛出的 ValueError 不带变量名，用户无法判断是哪个配置错了"
+    }
+  ]
+}

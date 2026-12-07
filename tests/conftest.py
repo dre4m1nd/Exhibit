@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Shared test fixtures kept inside the workspace."""
 
 from __future__ import annotations

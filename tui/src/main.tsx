@@ -96,7 +96,7 @@ if (options?.help) {
     // stays the brightest thing on screen.
     process.stdout.write(
       buildBanner({
-        taskTitle: "Exhibit Chat",
+        taskTitle: "四类审查 · 报告 + findings",
         repoPath: options.repoPath,
         version,
         columns: process.stdout.columns || 80,

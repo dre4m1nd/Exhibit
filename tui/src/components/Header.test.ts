@@ -47,11 +47,12 @@ describe("buildBanner", () => {
     expect(capped.join("\n")).toContain("…");
   });
 
-  it("lists the quick commands and a capabilities block", () => {
+  it("lists the review tasks and a capabilities block", () => {
     const text = lines.join("\n");
-    expect(text).toContain("/login");
-    expect(text).toContain("/review");
+    for (const key of ["arch", "audit", "repo", "git"]) {
+      expect(text).toContain(key);
+    }
     expect(text).toContain("Capabilities");
-    expect(text).toContain("四类审查");
+    expect(text).toContain("只读审查");
   });
 });

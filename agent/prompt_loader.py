@@ -1,23 +1,24 @@
-# -*- coding: utf-8 -*-
-"""Load Exhibit prompts from Markdown files."""
+"""Load Exhibit's review prompts from Markdown files."""
 
 from __future__ import annotations
 
 import os
 import re
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 
-from .protocol import TASKS
-
 _DEFAULT_PROMPT_DIR = Path(__file__).with_name("prompts")
+_PLACEHOLDER = re.compile(r"\{\{([a-z_]+)\}\}")
+
+#: The four review tasks, in the order the CLI lists them.
+TASKS = ("arch_overview", "arch_audit", "review_repo", "review_git")
+
 _TASK_FILES = {
     "arch_overview": "arch_overview.md",
     "arch_audit": "arch_audit.md",
     "review_repo": "review_repo.md",
     "review_git": "review_git.md",
 }
-_PLACEHOLDER = re.compile(r"\{\{([a-z_]+)\}\}")
 
 
 def prompt_dir() -> Path:
@@ -28,19 +29,17 @@ def prompt_dir() -> Path:
     return _DEFAULT_PROMPT_DIR
 
 
-@lru_cache(maxsize=None)
+@cache
 def _read_prompt_file(path: str) -> str:
     prompt_path = Path(path)
     try:
         return prompt_path.read_text(encoding="utf-8").strip()
     except FileNotFoundError as exc:
-        raise FileNotFoundError(
-            f"prompt file not found: {prompt_path}"
-        ) from exc
+        raise FileNotFoundError(f"prompt file not found: {prompt_path}") from exc
 
 
 def clear_prompt_cache() -> None:
-    """Clear cached files after editing prompts in a long-running process."""
+    """Drop cached prompt files, e.g. after pointing at another prompt set."""
     _read_prompt_file.cache_clear()
 
 
@@ -64,8 +63,7 @@ def get_system_prompt(task: str) -> str:
     if task not in _TASK_FILES:
         raise KeyError(f"unknown task '{task}', expected one of {TASKS}")
     task_prompt = _read_prompt(_TASK_FILES[task])
-    report_rules = _read_prompt("report_rules.md")
-    return f"{task_prompt}\n\n{report_rules}"
+    return f"{task_prompt}\n\n{_read_prompt('report_rules.md')}"
 
 
 def get_user_prompt(task: str, params: dict[str, str]) -> str:
@@ -99,13 +97,11 @@ def get_evidence_prompt(repo_path: str = ".") -> str:
     return _render(_read_prompt("evidence.md"), {"repo_path": repo_path})
 
 
-def get_chat_prompt(*, mode: str = "agent", context: str = "") -> str:
-    """Load the chat prompt for the active mode and append session context."""
-    filename = "plan.md" if mode == "plan" else "chat.md"
-    base = _read_prompt(filename)
-    edit_rules = _read_prompt("file_edit.md") if mode == "agent" else ""
-    rendered = _render(
-        f"{base}\n\n{edit_rules}",
-        {"context": context or "（暂无历史）"},
-    )
-    return rendered.strip()
+__all__ = [
+    "TASKS",
+    "clear_prompt_cache",
+    "get_evidence_prompt",
+    "get_system_prompt",
+    "get_user_prompt",
+    "prompt_dir",
+]

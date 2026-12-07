@@ -16,6 +16,7 @@ tui/dist/
 .env
 EXHIBIT_REPORT.md
 .codex-write-probe.txt
+evals/reports/
 
 # Internal planning documents
 任务规划书.md

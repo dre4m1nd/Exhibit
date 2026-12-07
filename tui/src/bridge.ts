@@ -6,7 +6,7 @@ import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 import { parseLine } from "./protocol.js";
-import type { AgentMessage } from "./protocol.js";
+import type { AgentMessage, TaskName } from "./protocol.js";
 
 export interface BridgeOptions {
   repoPath: string;
@@ -16,13 +16,8 @@ export interface BridgeOptions {
 }
 
 export interface AgentBridge {
-  sendChat: (text: string) => void;
-  sendCommand: (name: string, args?: Record<string, unknown>) => void;
-  sendPermission: (
-    requestId: string,
-    approved: boolean,
-    scope?: "once" | "session",
-  ) => void;
+  /** Ask the agent for one review; it replies with status/report/findings. */
+  runReview: (task: TaskName) => void;
   stop: () => void;
 }
 
@@ -53,9 +48,16 @@ export function resolvePython(repoRoot: string): string {
   return venvPython;
 }
 
-/** Arguments passed to the Python module, including the target repository. */
+/** Arguments passed to the Python module: repository plus protocol mode. */
 export function buildAgentArgs(repoPath: string): string[] {
-  return ["-u", "-m", "agent.app", "--repo-path", path.resolve(repoPath)];
+  return [
+    "-u",
+    "-m",
+    "agent.app",
+    "--repo-path",
+    path.resolve(repoPath),
+    "--protocol",
+  ];
 }
 
 /**
@@ -63,18 +65,21 @@ export function buildAgentArgs(repoPath: string): string[] {
  *
  * On Windows a virtualenv's `python.exe` can start the real interpreter as a
  * child, so `ChildProcess.kill()` alone leaves that grandchild alive. The
- * taskkill tree flag is only available on Windows, hence the platform branch.
+ * interpreter is therefore spawned detached and the whole tree is killed.
  */
-export function killProcessTree(child: ChildProcess): void {
+function killProcessTree(child: ChildProcess): void {
   if (!child.pid) return;
   if (process.platform === "win32") {
     spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
       stdio: "ignore",
-      windowsHide: true,
-    }).on("error", () => child.kill());
+    });
     return;
   }
-  child.kill("SIGTERM");
+  try {
+    process.kill(-child.pid, "SIGKILL");
+  } catch {
+    child.kill("SIGKILL");
+  }
 }
 
 /** Start the agent and return the subprocess handle. */
@@ -83,28 +88,24 @@ function writeLine(child: ChildProcess, message: Record<string, unknown>): void 
   child.stdin.write(`${JSON.stringify(message)}\n`);
 }
 
-/** Start one long-lived agent process for the whole conversation. */
+/** Start one long-lived agent process for the whole session. */
 export function startAgent(options: BridgeOptions): AgentBridge {
   const installRoot = findInstallRoot();
   const python = resolvePython(installRoot);
   const repoPath = path.resolve(options.repoPath);
 
-  const child = spawn(
-    python,
-    buildAgentArgs(repoPath),
-    {
-      // The module lives in the install root; the reviewed directory is passed
-      // explicitly so launching from another project cannot change imports.
-      cwd: installRoot,
-      stdio: ["pipe", "pipe", "pipe"],
-      env: {
-        ...process.env,
-        EXHIBIT_REPO_ROOT: repoPath,
-        PYTHONIOENCODING: "utf-8",
-        PYTHONUNBUFFERED: "1",
-      },
+  const child = spawn(python, buildAgentArgs(repoPath), {
+    // The module lives in the install root; the reviewed directory is passed
+    // explicitly so launching from another project cannot change imports.
+    cwd: installRoot,
+    stdio: ["pipe", "pipe", "pipe"],
+    env: {
+      ...process.env,
+      PYTHONIOENCODING: "utf-8",
+      PYTHONUNBUFFERED: "1",
     },
-  );
+    detached: process.platform !== "win32",
+  });
 
   const rl = readline.createInterface({ input: child.stdout });
   rl.on("line", (line: string) => {
@@ -125,21 +126,11 @@ export function startAgent(options: BridgeOptions): AgentBridge {
   });
 
   return {
-    sendChat(text: string) {
-      writeLine(child, { type: "chat", text });
-    },
-    sendCommand(name: string, args: Record<string, unknown> = {}) {
-      writeLine(child, { type: "command", name, args });
-    },
-    sendPermission(requestId: string, approved: boolean, scope: "once" | "session" = "once") {
-      writeLine(child, {
-        type: "permission_response",
-        request_id: requestId,
-        approved,
-        scope,
-      });
+    runReview(task: TaskName) {
+      writeLine(child, { type: "review", task });
     },
     stop() {
+      writeLine(child, { type: "quit" });
       killProcessTree(child);
     },
   };

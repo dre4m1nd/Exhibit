@@ -138,7 +138,7 @@ export function ChatViewport({
         </Box>
       ) : null}
       {messages.length === 0 && visibleDraft.length === 0 ? (
-        <Text color={theme.muted}>输入问题，或键入 / 查看命令</Text>
+        <Text color={theme.muted}>选择审查类型：arch · audit · repo · git</Text>
       ) : null}
       {shown.length > 0 ? (
         <Box flexDirection="column">

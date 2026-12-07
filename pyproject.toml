@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "exhibit"
-version = "0.1.0"
-description = "A terminal agent that maps a project's architecture and reviews code."
+version = "0.2.0"
+description = "A read-only repository review agent: Markdown report plus machine-checkable findings."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -13,7 +13,7 @@ dependencies = [
 ]
 
 [project.scripts]
-exhibit-agent = "agent.app:main"
+exhibit = "agent.cli:main"
 
 [tool.setuptools]
 packages = ["agent", "agent.tools"]
@@ -24,6 +24,7 @@ agent = ["prompts/*.md"]
 [tool.ruff]
 line-length = 88
 target-version = "py311"
+extend-exclude = ["examples/fixture-repo", "examples/fixture-service"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "W"]

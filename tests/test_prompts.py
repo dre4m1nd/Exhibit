@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Tests for file-based prompt loading."""
 
 from __future__ import annotations
@@ -9,13 +8,12 @@ from pathlib import Path
 import pytest
 
 from agent.prompt_loader import (
+    TASKS,
     clear_prompt_cache,
-    get_chat_prompt,
     get_system_prompt,
     get_user_prompt,
     prompt_dir,
 )
-from agent.protocol import TASKS
 
 TMP_ROOT = Path(__file__).parent / ".tmp"
 
@@ -49,7 +47,8 @@ def test_system_prompt_loads_each_task(task: str, heading: str) -> None:
     assert heading in prompt
     assert "报告要求：" in prompt
     assert prompt.endswith(
-        "报告作为聊天中的一轮回复输出，不要求生成独立报告页或等待额外确认。"
+        "清单会被逐条校验：文件不存在或行号越界的条目会被直接丢弃，"
+        "因此不要写你没有核实过的位置。"
     )
 
 
@@ -85,7 +84,7 @@ def test_user_prompt_defaults_to_working_tree() -> None:
     assert prompt == (
         "目标仓库路径：D:/repo\n"
         "审查范围：工作区未提交的改动（git status + git diff）\n"
-        "请开始只读分析，并将完整的 Markdown 报告作为本轮聊天回复输出。"
+        "请开始只读分析，并在最终回答中输出完整的 Markdown 报告与 findings JSON 清单。"
     )
 
 
@@ -128,21 +127,6 @@ def test_user_prompt_includes_the_untracked_hint() -> None:
 def test_user_prompt_without_untracked_hint_has_no_blank_line() -> None:
     prompt = get_user_prompt("review_git", {"repo_path": "."})
     assert "{{" not in prompt
-
-def test_plan_prompt_is_read_only_without_edit_rules() -> None:
-    prompt = get_chat_prompt(mode="plan", context="用户目标")
-
-    assert "严格只读" in prompt
-    assert "用户目标" in prompt
-    assert "/undo" in prompt
-    assert "文件编辑规则：" not in prompt
-
-
-def test_agent_prompt_includes_edit_rules() -> None:
-    prompt = get_chat_prompt(mode="agent", context="用户目标")
-
-    assert "文件编辑规则：" in prompt
-    assert "等待用户确认" in prompt
 
 
 def test_prompt_directory_can_be_overridden(

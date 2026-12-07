@@ -1,6 +1,6 @@
 import React from "react";
 import { displayWidth, padTo } from "../text.js";
-import { SLASH_COMMANDS, type SlashCommand } from "../commands.js";
+import { REVIEW_TASKS } from "../commands.js";
 
 interface HeaderProps {
   taskTitle: string;
@@ -18,13 +18,11 @@ const LOGO = [
 ];
 
 const CAPABILITIES = [
-  "四类审查：arch · audit · repo · git",
-  "常驻聊天：流式 token / 思考 / 工具",
-  "计划模式：只读分析与能力隔离",
-  "会话分叉：历史与 undo 互不污染",
+  "只读审查：不写文件、不改配置",
+  "四类任务：arch · audit · repo · git",
+  "报告 + 可校验 findings",
+  "CI 门禁：--fail-on",
 ];
-
-const QUICK_COMMANDS = ["/login", "/review", "/diff", "/model", "/provider", "/plan"];
 
 /**
  * Build the Pi-inspired banner as plain text lines so it can be unit-tested
@@ -42,14 +40,15 @@ export function buildBanner(args: {
   // The model is deliberately absent: chat mode resolves it from the saved
   // credential, so the always-visible status bar is the only truthful place.
   const welcome = [
-    "  终端架构与审查智能体",
+    "  只读仓库审查控制台",
     `  ${taskTitle}`,
     "",
     `  ${repoPath}`,
   ];
-  const commandRows = QUICK_COMMANDS.map(
-    (name) => SLASH_COMMANDS.find((command) => command.name === name),
-  ).filter((command): command is SlashCommand => command !== undefined);
+  const commandRows = REVIEW_TASKS.map((choice) => ({
+    name: choice.key,
+    description: choice.description,
+  }));
 
   // Widths are measured in terminal cells, not code points: a CJK glyph takes
   // two columns, so padding by string length leaves the frame ragged.
@@ -91,7 +90,7 @@ export function buildBanner(args: {
     const welcomeLine = welcome[index] ?? "";
     body.push(renderRow(logoLine, welcomeLine));
   }
-  body.push(renderRow("", "  命令"));
+  body.push(renderRow("", "  审查任务"));
   commandRows.forEach((command) => {
     body.push(renderRow("", `${command.name}  ${command.description}`));
   });

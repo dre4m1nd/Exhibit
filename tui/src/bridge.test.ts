@@ -38,6 +38,7 @@ describe("installation paths", () => {
       "agent.app",
       "--repo-path",
       target,
+      "--protocol",
     ]);
   });
 });
